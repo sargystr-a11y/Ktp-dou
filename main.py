@@ -8,11 +8,11 @@ import requests
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Depends
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
-from account import router as account_router, init_account_database
+from account import router as account_router, init_account_database, require_user, User
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(title="Планер ДОУ")
@@ -245,6 +245,7 @@ async def make_plan(
     template: UploadFile = File(...),
     perspective: UploadFile = File(...),
     games: UploadFile = File(...),
+    user: User = Depends(require_user),
 ):
     try:
         start = datetime.strptime(start_date, "%Y-%m-%d")
