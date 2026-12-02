@@ -11,10 +11,17 @@ from docx.shared import Inches, Pt
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
+from account import router as account_router, init_account_database
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(title="Планер ДОУ")
 app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
+app.include_router(account_router)
+
+@app.on_event("startup")
+def startup_account_database():
+    init_account_database()
 
 MAX_FILE = 15 * 1024 * 1024
 MAX_TEXT_PER_FILE = 18000
@@ -208,7 +215,15 @@ def home():
 
 @app.get("/app", response_class=HTMLResponse)
 def workspace():
-    return (BASE / "static" / "app.html").read_text(encoding="utf-8")
+    return RedirectResponse(url="/register", status_code=302)
+
+@app.get("/register", response_class=HTMLResponse)
+def register_page():
+    return (BASE / "static" / "account.html").read_text(encoding="utf-8")
+
+@app.get("/cabinet", response_class=HTMLResponse)
+def cabinet_page():
+    return (BASE / "static" / "cabinet.html").read_text(encoding="utf-8")
 
 
 @app.get("/api/health")
