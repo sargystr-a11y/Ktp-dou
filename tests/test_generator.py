@@ -1,8 +1,14 @@
 import io
+import sys
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 from docx import Document
+from fastapi import HTTPException
+
+# Ensure the repository root is importable in GitHub Actions and local pytest runs.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import main
 
@@ -60,7 +66,7 @@ def test_generated_word_contains_five_days_and_all_sections():
 
 
 def test_generated_word_rejects_response_without_any_day():
-    with pytest.raises(Exception, match="Не удалось распознать структуру плана"):
+    with pytest.raises(HTTPException, match="Не удалось распознать структуру плана"):
         main.build_word_document(
             "Средняя группа",
             "Зима",
