@@ -70,7 +70,7 @@ def extract_text(name: str, data: bytes) -> str:
 
 
 def generate_text(prompt: str) -> str:
-    key = os.getenv("AI_API_KEY") or os.getenv("DEEPSEEK_API_KEY")
+    key = os.getenv("AI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or os.getenv("Al_API_KEY")
     if not key:
         raise HTTPException(
             status_code=503,
@@ -213,7 +213,7 @@ def workspace():
 
 @app.get("/api/health")
 def health():
-    configured = bool(os.getenv("AI_API_KEY") or os.getenv("DEEPSEEK_API_KEY"))
+    configured = bool(os.getenv("AI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or os.getenv("Al_API_KEY"))
     return {
         "status": "ok",
         "ai_configured": configured,
