@@ -121,10 +121,29 @@ def generate_text(prompt: str) -> str:
             raise ValueError("Пустой ответ сервиса генерации")
         return content
     except requests.Timeout:
+        print("Generation provider timeout")
         raise HTTPException(status_code=504, detail="Подготовка плана заняла слишком много времени. Попробуйте ещё раз.")
-    except requests.RequestException:
-        raise HTTPException(status_code=502, detail="Не удалось связаться с сервисом генерации. Попробуйте позже.")
-    except (ValueError, KeyError, IndexError):
+    except requests.HTTPError as error:
+        upstream = error.response
+        status = upstream.status_code if upstream is not None else 0
+        body = (upstream.text[:600] if upstream is not None else "")
+        print(f"Generation provider HTTP error: status={status}; body={body}")
+        if status in (401, 403):
+            detail = "Сервис генерации отклонил ключ доступа. Администратору нужно проверить ключ."
+        elif status == 402:
+            detail = "На балансе сервиса генерации недостаточно средств."
+        elif status == 429:
+            detail = "Сервис генерации временно ограничил запросы. Попробуйте позже."
+        elif status >= 500:
+            detail = "Сервис генерации временно недоступен. Попробуйте позже."
+        else:
+            detail = f"Сервис генерации вернул ошибку (код {status})."
+        raise HTTPException(status_code=502, detail=detail)
+    except requests.RequestException as error:
+        print(f"Generation provider connection error: {type(error).__name__}: {str(error)[:300]}")
+        raise HTTPException(status_code=502, detail="Не удалось установить соединение с сервисом генерации. Проверьте настройки подключения.")
+    except (ValueError, KeyError, IndexError) as error:
+        print(f"Generation provider response error: {type(error).__name__}: {str(error)[:300]}")
         raise HTTPException(status_code=502, detail="Сервис генерации вернул ответ, который не удалось обработать.")
 
 
