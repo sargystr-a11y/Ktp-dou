@@ -89,7 +89,7 @@ async function checkHealth(){
     const data=await response.json();
     if(data.generation_available){
       dot.className='dot ok';
-      text.textContent='Сервис генерации настроен. Можно подготовить КТП.';
+      text.textContent='Ключ подключения найден. Доступность генерации проверяется при создании КТП.';
     }else{
       dot.className='dot bad';
       text.textContent='Сайт работает, но генерация пока не подключена. Сообщите администратору.';
