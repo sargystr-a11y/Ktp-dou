@@ -70,7 +70,13 @@ def extract_text(name: str, data: bytes) -> str:
 
 
 def generate_text(prompt: str) -> str:
-    key = os.getenv("AI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or os.getenv("Al_API_KEY")
+    # Keep compatibility with the existing Render secret name while preferring
+    # the canonical variable for future configuration.
+    key = (
+        os.getenv("AI_API_KEY")
+        or os.getenv("DEEPSEEK_API_KEY")
+        or os.getenv("Al_API_KEY")
+    )
     if not key:
         raise HTTPException(
             status_code=503,
@@ -78,7 +84,7 @@ def generate_text(prompt: str) -> str:
         )
 
     base_url = os.getenv("AI_BASE_URL", "https://api.deepseek.com").rstrip("/")
-    model = os.getenv("AI_MODEL", "deepseek-chat")
+    model = os.getenv("AI_MODEL", "deepseek-flash")
     system_prompt = (
         "Ты опытный методист дошкольного образования. Составляй календарно-тематическое "
         "планирование строго по предоставленным документам ДОУ. Не придумывай названия игр, "
@@ -131,7 +137,7 @@ def generate_text(prompt: str) -> str:
         if status in (401, 403):
             detail = "Сервис генерации отклонил ключ доступа. Администратору нужно проверить ключ."
         elif status == 402:
-            detail = "На балансе сервиса генерации недостаточно средств."
+            detail = "На балансе сервиса генерации недостаточно средств. Пополните баланс DeepSeek API."
         elif status == 429:
             detail = "Сервис генерации временно ограничил запросы. Попробуйте позже."
         elif status >= 500:
@@ -236,7 +242,7 @@ def health():
     return {
         "status": "ok",
         "ai_configured": configured,
-        "model": os.getenv("AI_MODEL", "deepseek-chat") if configured else None,
+        "model": os.getenv("AI_MODEL", "deepseek-flash") if configured else None,
         "generation_available": configured,
     }
 
