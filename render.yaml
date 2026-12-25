@@ -12,4 +12,4 @@ services:
       - key: AI_BASE_URL
         value: https://api.deepseek.com
       - key: AI_MODEL
-        value: deepseek-chat
+        value: deepseek-flash
