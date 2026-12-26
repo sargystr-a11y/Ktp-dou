@@ -160,6 +160,53 @@ def clean_line(line: str) -> str:
     return line.strip()
 
 
+def validate_generated_plan(generated: str) -> None:
+    """Reject incomplete weekly plans instead of silently delivering a partial DOCX."""
+    expected_days = [day.casefold() for day in DAYS]
+    expected_sections = {section.casefold() for section in SECTIONS}
+    found_days = []
+    sections_by_day = {}
+    current_day = None
+
+    for raw_line in generated.splitlines():
+        line = clean_line(raw_line)
+        if not line:
+            continue
+
+        day_match = re.match(r"^ДЕНЬ\\s*:\\s*(.+)$", line, flags=re.IGNORECASE)
+        if day_match:
+            heading = day_match.group(1).strip()
+            day_name = re.split(r"\\s+[—–-]\\s+|,", heading, maxsplit=1)[0].strip().casefold()
+            current_day = day_name
+            found_days.append(day_name)
+            sections_by_day.setdefault(day_name, set())
+            continue
+
+        if current_day is not None:
+            section_name = line.rstrip(":").strip().casefold()
+            if section_name in expected_sections:
+                sections_by_day[current_day].add(section_name)
+
+    if found_days != expected_days:
+        raise HTTPException(
+            status_code=502,
+            detail="План сформирован не полностью или дни перепутаны. Нужны ровно пять дней с понедельника по пятницу. Повторите попытку.",
+        )
+
+    incomplete = [
+        DAYS[index]
+        for index, day in enumerate(expected_days)
+        if sections_by_day.get(day, set()) != expected_sections
+    ]
+    if incomplete:
+        raise HTTPException(
+            status_code=502,
+            detail="В плане отсутствуют обязательные разделы для: "
+            + ", ".join(incomplete)
+            + ". Документ не выдан, чтобы не передавать вам неполное КТП. Повторите попытку.",
+        )
+
+
 def build_word_document(age: str, theme: str, start: datetime, generated: str) -> io.BytesIO:
     document = Document()
     section = document.sections[0]
@@ -313,6 +360,7 @@ async def make_plan(
     )
 
     generated = generate_text(prompt)
+    validate_generated_plan(generated)
     buffer = build_word_document(age, theme.strip(), start, generated)
     filename = f"KTP_DOU_{start:%Y%m%d}.docx"
 
